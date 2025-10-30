@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AirNOVA Labs</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
+    <style>
+        /* Покращений CSS для ще кращого дизайну */
+        body {
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #333;
+            background-color: #f0f8ff;
+            /* Легкий блакитний фон */
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(to right, #4CAF50, #2196F3);
+            /* Градієнт зелений-блакитний */
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            position: fixed;
+            width: 100%;
+            z-index: 10;
+            transition: background 0.5s ease, color 0.5s ease;
+        }
+
+        header.scrolled {
+            background: rgba(255, 255, 255, 0.95);
+            /* Прозорий білий при скролі */
+            color: #333;
+        }
+
+        header.scrolled .logo,
+        header.scrolled nav a {
+            color: #2196F3;
+            /* Змінюємо колір тексту на блакитний для видимості на білому */
+        }
+
+        header.scrolled nav a::after {
+            background-color: #2196F3;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+            transition: color 0.5s ease;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 25px;
+            margin: 0;
+            padding: 0;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #fff;
+            font-weight: 600;
+            position: relative;
+            transition: color 0.3s ease, transform 0.3s ease;
+        }
+
+        nav a:hover {
+            transform: translateY(-2px);
+            /* Плавний підйом */
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -5px;
+            left: 0;
+            background-color: #fff;
+            transition: width 0.3s ease;
+        }
+
+        nav a:hover::after {
+            width: 100%;
+        }
+
+        .hero {
+            background: url('https://via.placeholder.com/1920x800?text=Green+City+3D+Render') no-repeat center/cover;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(33, 150, 243, 0.7), rgba(76, 175, 80, 0.7));
+            /* Інтенсивніший overlay */
+            z-index: 1;
+        }
+
+        .hero .container {
+            z-index: 2;
+            text-align: center;
+            /* По центру */
+            max-width: 800px;
+            /* Обмеження ширини для кращого вигляду */
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            /* Менший розмір для слогану */
+            margin: 0 0 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .hero p {
+            font-size: 20px;
+            margin: 0 0 40px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            background: #fff;
+            color: #2196F3;
+            padding: 15px 30px;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, background 0.3s ease, color 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            background: #4CAF50;
+            color: #fff;
+        }
+
+        .section {
+            padding: 100px 0;
+            position: relative;
+        }
+
+        .section:nth-child(even) {
+            background: linear-gradient(to bottom, #E8F5E9, #f0f8ff);
+            /* Варіація фону для не-однотонності */
+        }
+
+        .section h2 {
+            text-align: center;
+            font-size: 40px;
+            color: #2196F3;
+            margin-bottom: 50px;
+            position: relative;
+        }
+
+        .section h2::after {
+            content: '';
+            width: 100px;
+            height: 4px;
+            background: #4CAF50;
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: width 0.5s ease;
+        }
+
+        .section h2:hover::after {
+            width: 200px;
+            /* Анімація лінії */
+        }
+
+        .interactive-panel {
+            position: relative;
+            height: 400px;
+            background: #E8F5E9;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .interactive-panel:hover {
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .air-flow-animation {
+            width: 200%;
+            height: 100%;
+            background: repeating-linear-gradient(45deg, #FFEB3B 0px, #FFEB3B 10px, #4CAF50 10px, #4CAF50 20px, #2196F3 20px, #2196F3 30px);
+            opacity: 0.7;
+            animation: flow 15s infinite linear ease-in-out;
+        }
+
+        @keyframes flow {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        .interactive-panel p {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 20px;
+            text-align: center;
+            color: #333;
+            z-index: 2;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 80%;
+        }
+
+        .co2-counter {
+            text-align: center;
+            margin-top: 40px;
+            background: linear-gradient(to right, #2196F3, #4CAF50);
+            color: #fff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+            font-size: 24px;
+        }
+
+        #co2-value {
+            font-size: 48px;
+            font-weight: 700;
+            display: block;
+            margin-top: 10px;
+        }
+
+        #map-container {
+            height: 500px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        #city-filter {
+            display: block;
+            margin: 20px auto;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #2196F3;
+            background: #fff;
+            transition: border-color 0.3s ease;
+        }
+
+        #city-filter:focus {
+            border-color: #4CAF50;
+        }
+
+        #advantages ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            padding: 0;
+        }
+
+        #advantages li {
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+        }
+
+        #advantages li:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            background: linear-gradient(to bottom, #E8F5E9, #C8E6C9);
+            /* Підсвіточка градієнтом зеленим */
+        }
+
+        .news-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .news-item {
+            background: #fff;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            width: 300px;
+            /* Фіксована ширина для рівності */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .news-item:hover {
+            transform: scale(1.03);
+        }
+
+        .news-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .news-item:hover img {
+            transform: scale(1.1);
+        }
+
+        .news-item h3 {
+            padding: 15px;
+            margin: 0;
+            color: #2196F3;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .news-item p {
+            padding: 0 15px 15px;
+            font-size: 14px;
+            flex-grow: 1;
+            /* Для рівності висоти */
+        }
+
+        .news-item a {
+            display: block;
+            padding: 15px;
+            background: #4CAF50;
+            color: #fff;
+            text-align: center;
+            text-decoration: none;
+            transition: background 0.3s ease;
+            margin-top: auto;
+            /* Притискає до низу */
+        }
+
+        .news-item a:hover {
+            background: #388E3C;
+        }
+
+        #news-filter {
+            display: block;
+            margin: 20px auto;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #2196F3;
+            background: #fff;
+        }
+
+        #contact-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 500px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        #contact-form input,
+        #contact-form textarea {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        #contact-form input:focus,
+        #contact-form textarea:focus {
+            border-color: #2196F3;
+        }
+
+        #contact-form button {
+            background: #2196F3;
+            color: #fff;
+            border: none;
+            padding: 15px;
+            cursor: pointer;
+            border-radius: 10px;
+            font-size: 18px;
+            transition: background 0.3s ease, transform 0.3s ease;
+        }
+
+        #contact-form button:hover {
+            background: #1976D2;
+            transform: scale(1.05);
+        }
+
+        .donate {
+            display: block;
+            text-align: center;
+            margin-top: 30px;
+            background: #4CAF50;
+            color: #fff;
+            padding: 15px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: transform 0.3s ease, background 0.3s ease;
+        }
+
+        .donate:hover {
+            transform: scale(1.05);
+            background: #388E3C;
+        }
+
+        .contacts {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        footer {
+            background: linear-gradient(to right, #4CAF50, #2196F3);
+            color: #fff;
+            text-align: center;
+            padding: 30px;
+            margin-top: 50px;
+        }
+
+        /* Анімації секцій */
+        .section {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        .section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div  class="container">
+
+        </div>
+        <div class="container">
+            <div class="logo">AirNOVA Labs</div>
+            <nav>
+                <ul>
+                    <li><a href="#home">Головна</a></li>
+                    <li><a href="#how-it-works">Як це працює</a></li>
+                    <li><a href="#map">Карта міст</a></li>
+                    <li><a href="#advantages">Переваги</a></li>
+                    <li><a href="#news">Новини</a></li>
+                    <li><a href="#support">Підтримати</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section id="home" class="hero">
+        <div class="container">
+            <h1>Живі легені для міста майбутнього</h1>
+            <p>AirNOVA Labs — це інноваційна концепція стартапу, який поєднує біотехнології та екологію, щоб допомогти
+                містам знову дихати чистим повітрям.
+                Ми створюємо “живі біопанелі” — системи з мікроорганізмами, які поглинають вуглекислий газ (CO₂) і
+                виділяють кисень, очищуючи атмосферу природним способом.
+                Наше бачення — перетворити кожну будівлю на частину живої екосистеми, яка сама очищує повітря.
+                AirNOVA Labs — це не просто технологія. Це крок до світу, де наука допомагає природі, а не змагається з
+                нею.</p>
+            <a href="#how-it-works" class="btn">Дізнатися більше</a>
+        </div>
+    </section>
+
+    <section id="how-it-works" class="section">
+        <div class="container">
+            <h2>Як це працює</h2>
+            <div class="interactive-panel" id="air-flow">
+                <div class="air-flow-animation"></div>
+                <p>Бактерії та мікроводорості в панелях поглинають вуглекислий газ і шкідливі речовини з повітря,
+                    перетворюючи їх на кисень через біохімічні процеси. Панелі встановлюються на дахах та стінах,
+                    створюючи децентралізовану мережу очищення, яка інтегрується з міською інфраструктурою без
+                    додаткових витрат на енергію.</p>
+            </div>
+            <div class="co2-counter">
+                <h3>Очищено CO₂ в реальному часі:</h3>
+                <div id="co2-value">0 кг</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="map" class="section">
+        <div class="container">
+            <h2>Онлайн-карта міст</h2>
+            <div id="map-container"></div>
+            <select id="city-filter">
+                <option value="">Всі міста</option>
+                <option value="kyiv">Київ</option>
+                <option value="lviv">Львів</option>
+            </select>
+        </div>
+    </section>
+
+    <section id="advantages" class="section">
+        <div class="container">
+            <h2>Переваги технології</h2>
+            <ul>
+                <li>Екологічність: Використовуємо натуральні мікроорганізми без хімічних добавок чи відходів, що робить
+                    систему повністю біорозкладною.</li>
+                <li>Автономність: Панелі живляться сонячною енергією, не потребуючи електрики чи обслуговування,
+                    ідеально для віддалених районів.</li>
+                <li>Масштабованість: Легко адаптуються до будь-яких будівель — від житлових будинків до промислових
+                    комплексів і громадських споруд.</li>
+                <li>Естетичність: Сучасний дизайн панелей дозволяє інтегрувати їх в архітектуру, перетворюючи міста на
+                    зелені оази без шкоди для естетики.</li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="news" class="section">
+        <div class="container">
+            <h2>Новини та наукові статті</h2>
+            <div class="news-list">
+                <div class="news-item">
+                    <img src="https://media.gettyimages.com/id/1255039162/photo/solar-panels-of-a-rooftop-array-in-kyiv-ukraine-on-march-2-2023-climate-scientist-svitlana.jpg?s=612x612&w=gi&k=20&c=Idb_T6LEyYu8bj9uPgouM77Z8JpY5UyRVFv5v6zY6E8="
+                        alt="Нова панель встановлена в Києві">
+                    <h3>Нова панель встановлена в Києві</h3>
+                    <p>Детальний опис: У центрі Києва встановлено першу серію біопанелей, які вже очистили понад 500 кг
+                        CO₂ за місяць. Це частина пілотного проєкту з міською владою.</p>
+                    <a href="#">Читати повністю</a>
+                </div>
+                <div class="news-item">
+                    <img src="https://www.researchgate.net/publication/365051963/figure/fig4/AS:11431281097161393@1668469120060/Microalgae-based-CO-2-sequestration.png"
+                        alt="News 2">
+                    <h3>Дослідження ефективності мікроводоростей</h3>
+                    <p>Наукова стаття: Нові дані показують, що наші мікроводорості поглинають CO₂ на 40% ефективніше за
+                        традиційні методи. Опубліковано в журналі "Environmental Science".</p>
+                    <a href="#">Читати повністю</a>
+                </div>
+                <!-- Додай більше за потребою -->
+            </div>
+            <select id="news-filter">
+                <option value="">Всі</option>
+                <option value="news">Новини</option>
+                <option value="research">Дослідження</option>
+            </select>
+        </div>
+    </section>
+
+    <section id="support" class="section">
+        <div class="container">
+            <h2>Підтримати проєкт</h2>
+            <form id="contact-form">
+                <input type="text" placeholder="Ім'я" required>
+                <input type="email" placeholder="Email" required>
+                <textarea placeholder="Повідомлення" required></textarea>
+                <button type="submit">Надіслати</button>
+            </form>
+            <a href="#" class="donate">Підтримати фінансово</a>
+     
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 AirNOVA Labs. Всі права захищено. Разом за чисте повітря!</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Анімації з GSAP: Тепер без зникання, тільки поява
+            gsap.from('.hero h1', { duration: 1.5, y: 50, opacity: 0, ease: 'power2.out' });
+            gsap.from('.hero p', { duration: 1.5, y: 50, opacity: 0, delay: 0.3, ease: 'power2.out' });
+            gsap.from('.hero .btn', { duration: 1.5, y: 50, opacity: 0, delay: 0.6, ease: 'power2.out' });
+
+            // CO2 counter
+            let co2 = 0;
+            setInterval(() => {
+                co2 += Math.random() * 10;
+                document.getElementById('co2-value').textContent = Math.floor(co2) + ' кг';
+            }, 1000);
+
+            // Карта з Leaflet
+            const map = L.map('map-container').setView([50.45, 30.52], 5);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+            L.marker([50.45, 30.52]).addTo(map).bindPopup('Київ: Встановлено 10 панелей, очищено 500 кг CO₂');
+            L.marker([49.84, 24.03]).addTo(map).bindPopup('Львів: Встановлено 5 панелей, очищено 300 кг CO₂');
+
+            // Фільтр по містах
+            document.getElementById('city-filter').addEventListener('change', (e) => {
+                const city = e.target.value;
+                if (city === 'kyiv') map.setView([50.45, 30.52], 12);
+                else if (city === 'lviv') map.setView([49.84, 24.03], 12);
+                else map.setView([50.45, 30.52], 5);
+            });
+
+            // Форма
+            document.getElementById('contact-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                alert('Повідомлення надіслано! Дякуємо за підтримку 🌍');
+            });
+
+            // Фільтр новин (приклад)
+            document.getElementById('news-filter').addEventListener('change', () => {
+                // Логіка фільтрації тут, якщо потрібно розширити
+            });
+
+            // Скрол-ефекти
+            window.addEventListener('scroll', () => {
+                const header = document.querySelector('header');
+                header.classList.toggle('scrolled', window.scrollY > 50);
+
+                document.querySelectorAll('.section').forEach(section => {
+                    const rect = section.getBoundingClientRect();
+                    if (rect.top < window.innerHeight - 100) {
+                        section.classList.add('visible');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>
